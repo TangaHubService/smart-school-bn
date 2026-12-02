@@ -270,7 +270,7 @@ export class DashboardService {
       superAdminUsersCount,
       schoolAdminUsersCount,
       teachersCount,
-      studentsUsersCount,
+      studentsCount,
       parentsUsersCount,
       activeAccountsCount,
       classesCount,
@@ -303,11 +303,8 @@ export class DashboardService {
           userRoles: { some: { role: { name: 'TEACHER' } } },
         },
       }),
-      prisma.user.count({
-        where: {
-          ...userWhere,
-          userRoles: { some: { role: { name: 'STUDENT' } } },
-        },
+      prisma.student.count({
+        where: { deletedAt: null, tenant: tenantsWhere },
       }),
       prisma.user.count({
         where: {
@@ -519,7 +516,7 @@ export class DashboardService {
         administrators: administratorsCount,
         schools: schoolCount,
         teachers: teachersCount,
-        students: studentsUsersCount,
+        students: studentsCount,
         parents: parentsUsersCount,
         classes: classesCount,
         subjects: subjectsCount,
@@ -540,7 +537,7 @@ export class DashboardService {
         };
       }),
       latestReports: [
-        { id: 'student', name: 'Student Report', count: studentsUsersCount, icon: 'user' },
+        { id: 'student', name: 'Student Report', count: studentsCount, icon: 'user' },
         { id: 'teachers', name: 'Teachers Report', count: teachersCount, icon: 'user' },
         { id: 'admin', name: 'Admin Report', count: administratorsCount, icon: 'user' },
         { id: 'school', name: 'School Report', count: schoolCount, icon: 'school' },
@@ -929,7 +926,9 @@ export class DashboardService {
       // Unfiltered: count exactly what the Students page lists. Filtered by year/class/course:
       // count active enrollments in that scope.
       isScopedView
-        ? prisma.studentEnrollment.count({ where: enrollmentWhere })
+        ? prisma.studentEnrollment.count({
+            where: { ...enrollmentWhere, student: { deletedAt: null } },
+          })
         : prisma.student.count({ where: { tenantId, deletedAt: null } }),
       prisma.classRoom.count({
         where: {
@@ -945,7 +944,11 @@ export class DashboardService {
       prisma.parent.count({ where: { tenantId, deletedAt: null, isActive: true } }),
       prisma.user.count({ where: { tenantId, deletedAt: null, status: 'ACTIVE' } }),
       prisma.studentEnrollment.count({
-        where: { ...enrollmentWhere, enrolledAt: { gte: currentMonthStart } },
+        where: {
+          ...enrollmentWhere,
+          student: { deletedAt: null },
+          enrolledAt: { gte: currentMonthStart },
+        },
       }),
       prisma.userRole.count({
         where: {
@@ -1029,7 +1032,7 @@ export class DashboardService {
     const subjectsCount = academicYearId
       ? subjectCourses.length
       : await prisma.subject.count({ where: { tenantId, isActive: true } });
-    const activeAccounts = activeUserAccounts + studentsCount;
+    const activeAccounts = activeUserAccounts;
     const attendanceToday = todayAttendanceTotal
       ? Number(((todayPresent / todayAttendanceTotal) * 100).toFixed(1))
       : null;
@@ -1940,7 +1943,6 @@ export class DashboardService {
     const studentsWhere: Prisma.StudentWhereInput = {
       tenantId,
       deletedAt: null,
-      isActive: true,
     };
 
     if (filters?.academicYear) {
