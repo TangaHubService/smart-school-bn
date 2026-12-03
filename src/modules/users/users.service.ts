@@ -240,6 +240,12 @@ export class UsersService {
         }),
       ]);
 
+    // Reconcile the role cards with the total: accounts with no listed role
+    // (auditors, unassigned users, …) still belong to the total user count.
+    const categorized =
+      superAdmins + schoolAdmins + teachers + students + parents + learners;
+    const others = Math.max(0, totalRaw - categorized);
+
     return {
       items: users.map(user => ({
         id: user.id,
@@ -271,6 +277,7 @@ export class UsersService {
         students,
         parents,
         learners,
+        others,
       },
       pagination: buildPagination(page, pageSize, totalRaw),
     };

@@ -18,7 +18,13 @@ export class TenantsController {
   async listTenants(req: Request, res: Response): Promise<Response> {
     const query = listTenantsQuerySchema.parse(req.query);
     const result = await tenantsService.listTenants(query, req.user!);
-    return sendSuccess(req, res, result.items, 200, result.pagination);
+    return sendSuccess(
+      req,
+      res,
+      { items: result.items, summary: result.summary },
+      200,
+      result.pagination
+    );
   }
 
   async createTenant(req: Request, res: Response): Promise<Response> {

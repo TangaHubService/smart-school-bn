@@ -26,6 +26,8 @@ export interface SuperAdminDashboardData {
     students: number;
     learners: number;
     parents: number;
+    /** Users whose roles are not in any of the buckets above (auditors, unassigned, …). */
+    otherUsers: number;
     classes: number;
     subjects: number;
     activeAccounts: number;
@@ -352,6 +354,13 @@ export class DashboardService {
 
     const administratorsCount = superAdminUsersCount + schoolAdminUsersCount;
 
+    // Keep the People card reconcilable with the headline "Users" total: accounts that
+    // hold none of the listed roles (auditors, content authors, unassigned accounts, …)
+    // still need a row, otherwise the breakdown adds up to fewer users than the total.
+    const categorizedUsers =
+      studentsCount + learnersCount + teachersCount + parentsUsersCount + administratorsCount;
+    const otherUsers = Math.max(0, totalUsers - categorizedUsers);
+
     const schoolCount = await prisma.tenant.count({
       where: tenantsWhere,
     });
@@ -534,6 +543,7 @@ export class DashboardService {
         students: studentsCount,
         learners: learnersCount,
         parents: parentsUsersCount,
+        otherUsers,
         classes: classesCount,
         subjects: subjectsCount,
         activeAccounts: activeAccountsCount,
