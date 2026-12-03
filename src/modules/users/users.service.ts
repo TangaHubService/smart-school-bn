@@ -181,7 +181,7 @@ export class UsersService {
     const page = input.page ?? 1;
     const pageSize = input.pageSize ?? 50;
 
-    const [totalRaw, users, superAdmins, schoolAdmins, teachers, students, parents] =
+    const [totalRaw, users, superAdmins, schoolAdmins, teachers, students, parents, learners] =
       await prisma.$transaction([
         prisma.user.count({ where }),
         prisma.user.findMany({
@@ -228,6 +228,16 @@ export class UsersService {
             userRoles: { some: { role: { name: 'PARENT' } } },
           },
         }),
+        prisma.user.count({
+          where: {
+            ...where,
+            userRoles: {
+              some: {
+                role: { name: { in: ['LEARNER', 'PUBLIC_LEARNER'] } },
+              },
+            },
+          },
+        }),
       ]);
 
     return {
@@ -260,6 +270,7 @@ export class UsersService {
         teachers,
         students,
         parents,
+        learners,
       },
       pagination: buildPagination(page, pageSize, totalRaw),
     };

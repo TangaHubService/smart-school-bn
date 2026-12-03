@@ -24,6 +24,7 @@ export interface SuperAdminDashboardData {
     schools: number;
     teachers: number;
     students: number;
+    learners: number;
     parents: number;
     classes: number;
     subjects: number;
@@ -271,6 +272,7 @@ export class DashboardService {
       schoolAdminUsersCount,
       teachersCount,
       studentsCount,
+      learnersCount,
       parentsUsersCount,
       activeAccountsCount,
       classesCount,
@@ -303,8 +305,21 @@ export class DashboardService {
           userRoles: { some: { role: { name: 'TEACHER' } } },
         },
       }),
-      prisma.student.count({
-        where: { deletedAt: null, tenant: tenantsWhere },
+      prisma.user.count({
+        where: {
+          ...userWhere,
+          userRoles: { some: { role: { name: 'STUDENT' } } },
+        },
+      }),
+      prisma.user.count({
+        where: {
+          ...userWhere,
+          userRoles: {
+            some: {
+              role: { name: { in: ['LEARNER', 'PUBLIC_LEARNER'] } },
+            },
+          },
+        },
       }),
       prisma.user.count({
         where: {
@@ -517,6 +532,7 @@ export class DashboardService {
         schools: schoolCount,
         teachers: teachersCount,
         students: studentsCount,
+        learners: learnersCount,
         parents: parentsUsersCount,
         classes: classesCount,
         subjects: subjectsCount,
