@@ -122,18 +122,6 @@ export class TenantsService {
       }),
     ]);
 
-    // The schools table only lists school tenants, while the super admin "Users"
-    // metric counts platform accounts too. Expose both so the per-school counts can
-    // be reconciled with the platform-wide total.
-    const [schoolUsers, platformUsers] = await Promise.all([
-      prisma.user.count({
-        where: { deletedAt: null, tenant: { code: { not: 'platform' } } },
-      }),
-      prisma.user.count({
-        where: { deletedAt: null, tenant: { code: 'platform' } },
-      }),
-    ]);
-
     return {
       items: items.map(tenant => ({
         id: tenant.id,
@@ -146,12 +134,29 @@ export class TenantsService {
         school: tenant.school,
         activeUsers: tenant.users.length,
       })),
-      summary: {
-        schoolUsers,
-        platformUsers,
-        totalUsers: schoolUsers + platformUsers,
-      },
       pagination: buildPagination(input.page, input.pageSize, totalItems),
+    };
+  }
+
+  /**
+   * The schools table only lists school tenants, while the super admin "Users"
+   * metric counts platform accounts too. Returning both lets the Schools page
+   * reconcile the per-school counts with the platform-wide total.
+   */
+  async getUserSummary() {
+    const [schoolUsers, platformUsers] = await Promise.all([
+      prisma.user.count({
+        where: { deletedAt: null, tenant: { code: { not: 'platform' } } },
+      }),
+      prisma.user.count({
+        where: { deletedAt: null, tenant: { code: 'platform' } },
+      }),
+    ]);
+
+    return {
+      schoolUsers,
+      platformUsers,
+      totalUsers: schoolUsers + platformUsers,
     };
   }
 

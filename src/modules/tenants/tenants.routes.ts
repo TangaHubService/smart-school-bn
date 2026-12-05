@@ -34,6 +34,13 @@ tenantsRoutes.post(
 );
 
 tenantsRoutes.get(
+  '/user-summary',
+  authenticate,
+  requirePermissions([PERMISSIONS.TENANTS_READ]),
+  asyncHandler((req, res) => tenantsController.getUserSummary(req, res))
+);
+
+tenantsRoutes.get(
   '/:id',
   authenticate,
   requirePermissions([PERMISSIONS.TENANTS_READ]),

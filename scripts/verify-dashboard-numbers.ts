@@ -35,7 +35,7 @@ async function main() {
   );
   check(
     'SA students',
-    sa.userOverview.students,
+    sa.userOverview.studentRecords ?? sa.userOverview.students,
     await prisma.student.count({
       where: { deletedAt: null, tenant: { code: { not: 'platform' }, isActive: true } },
     })
@@ -138,9 +138,7 @@ async function main() {
         where: {
           tenantId: t.id,
           isActive: true,
-          ...(year?.id
-            ? { enrollments: { some: { academicYearId: year.id, isActive: true } } }
-            : {}),
+          gradeLevel: { isActive: true },
         },
       })
     );

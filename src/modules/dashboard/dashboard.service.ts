@@ -23,7 +23,10 @@ export interface SuperAdminDashboardData {
     administrators: number;
     schools: number;
     teachers: number;
+    /** Login accounts that hold the STUDENT role (used by the People breakdown). */
     students: number;
+    /** Non-deleted Student records — the same total the school dashboards show. */
+    studentRecords: number;
     learners: number;
     parents: number;
     /** Users whose roles are not in any of the buckets above (auditors, unassigned, …). */
@@ -274,6 +277,7 @@ export class DashboardService {
       schoolAdminUsersCount,
       teachersCount,
       studentsCount,
+      studentRecordsCount,
       learnersCount,
       parentsUsersCount,
       activeAccountsCount,
@@ -313,6 +317,9 @@ export class DashboardService {
           userRoles: { some: { role: { name: 'STUDENT' } } },
         },
       }),
+      prisma.student.count({
+        where: { deletedAt: null, tenant: tenantsWhere },
+      }),
       prisma.user.count({
         where: {
           ...userWhere,
@@ -335,7 +342,7 @@ export class DashboardService {
           status: 'ACTIVE',
         },
       }),
-      prisma.classRoom.count({ where: { tenant: tenantsWhere } }),
+      prisma.classRoom.count({ where: { tenant: tenantsWhere, isActive: true } }),
       prisma.subject.count({ where: { tenant: tenantsWhere } }),
       prisma.assessment.count({
         where: { tenant: tenantsWhere, isPublished: true },
@@ -541,6 +548,7 @@ export class DashboardService {
         schools: schoolCount,
         teachers: teachersCount,
         students: studentsCount,
+        studentRecords: studentRecordsCount,
         learners: learnersCount,
         parents: parentsUsersCount,
         otherUsers,
@@ -563,7 +571,7 @@ export class DashboardService {
         };
       }),
       latestReports: [
-        { id: 'student', name: 'Student Report', count: studentsCount, icon: 'user' },
+        { id: 'student', name: 'Student Report', count: studentRecordsCount, icon: 'user' },
         { id: 'teachers', name: 'Teachers Report', count: teachersCount, icon: 'user' },
         { id: 'admin', name: 'Admin Report', count: administratorsCount, icon: 'user' },
         { id: 'school', name: 'School Report', count: schoolCount, icon: 'school' },
@@ -889,6 +897,7 @@ export class DashboardService {
     };
     const examWhere: Prisma.ExamWhereInput = {
       tenantId,
+      isActive: true,
       ...(academicYearId ? { academicYearId } : {}),
       ...(termId ? { termId } : {}),
       ...(effectiveClassRoomId ? { classRoomId: effectiveClassRoomId } : {}),
@@ -897,7 +906,6 @@ export class DashboardService {
     const attendanceWhere: Prisma.AttendanceRecordWhereInput = {
       tenantId,
       ...(effectiveClassRoomId ? { classRoomId: effectiveClassRoomId } : {}),
-      ...(academicYearId ? { session: { academicYearId } } : {}),
     };
 
     const todayString = new Intl.DateTimeFormat('en-CA', {
@@ -960,11 +968,8 @@ export class DashboardService {
         where: {
           tenantId,
           isActive: true,
-          ...(effectiveClassRoomId
-            ? { id: effectiveClassRoomId }
-            : academicYearId
-              ? { enrollments: { some: { academicYearId, isActive: true } } }
-              : {}),
+          gradeLevel: { isActive: true },
+          ...(effectiveClassRoomId ? { id: effectiveClassRoomId } : {}),
         },
       }),
       prisma.parent.count({ where: { tenantId, deletedAt: null, isActive: true } }),
