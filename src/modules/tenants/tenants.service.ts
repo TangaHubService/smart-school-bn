@@ -112,8 +112,7 @@ export class TenantsService {
             },
           },
           users: {
-            where: { deletedAt: null },
-            select: { id: true },
+            select: { id: true, status: true, deletedAt: true },
           },
         },
         orderBy: {
@@ -123,17 +122,38 @@ export class TenantsService {
     ]);
 
     return {
-      items: items.map(tenant => ({
-        id: tenant.id,
-        code: tenant.code,
-        name: tenant.name,
-        domain: tenant.domain,
-        isActive: tenant.isActive,
-        isAcademyCatalog: tenant.isAcademyCatalog,
-        createdAt: tenant.createdAt,
-        school: tenant.school,
-        activeUsers: tenant.users.length,
-      })),
+      items: items.map(tenant => {
+        const users = tenant.users;
+        const nonDeleted = users.filter(u => u.deletedAt == null);
+        const totalUsers = users.length;
+        // `activeUsers` = total attached users, ANY status AND any deletedAt
+        // (no filtering). Use `activeAccounts`/`inactiveAccounts`/`deletedUsers`
+        // for a breakdown. `totalUsers` is kept as an explicit alias.
+        const activeUsers = totalUsers;
+        const activeAccounts = nonDeleted.filter(u => u.status === 'ACTIVE').length;
+        const inactiveAccounts = nonDeleted.filter(u => u.status !== 'ACTIVE').length;
+        const deletedUsers = users.filter(u => u.deletedAt != null).length;
+        return {
+          id: tenant.id,
+          code: tenant.code,
+          name: tenant.name,
+          domain: tenant.domain,
+          isActive: tenant.isActive,
+          isAcademyCatalog: tenant.isAcademyCatalog,
+          createdAt: tenant.createdAt,
+          school: tenant.school,
+          /** Total attached users, any status, including soft-deleted. */
+          activeUsers,
+          /** Same as `activeUsers`; explicit alias. */
+          totalUsers,
+          /** Non-deleted users with status = ACTIVE. */
+          activeAccounts,
+          /** Non-deleted users with status != ACTIVE. */
+          inactiveAccounts,
+          /** Users attached to the school that are soft-deleted. */
+          deletedUsers,
+        };
+      }),
       pagination: buildPagination(input.page, input.pageSize, totalItems),
     };
   }
@@ -146,10 +166,10 @@ export class TenantsService {
   async getUserSummary() {
     const [schoolUsers, platformUsers] = await Promise.all([
       prisma.user.count({
-        where: { deletedAt: null, tenant: { code: { not: 'platform' } } },
+        where: { tenant: { code: { not: 'platform' } } },
       }),
       prisma.user.count({
-        where: { deletedAt: null, tenant: { code: 'platform' } },
+        where: { tenant: { code: 'platform' } },
       }),
     ]);
 

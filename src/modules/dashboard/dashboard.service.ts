@@ -269,6 +269,10 @@ export class DashboardService {
     const tenantsWhere = this.buildSuperAdminTenantsWhere(filters, regionStrategy);
 
     const userWhere = this.buildSuperAdminUserWhere(tenantsWhere, filters);
+    // Headline "Users" total: every user row, ANY `status`, ANY `deletedAt`,
+    // in scope (matches `getUserSummary.totalUsers`; nothing left behind).
+    // `userWhere` (`deletedAt: null`) still scopes role counts + active accounts.
+    const totalUsersWhere: Prisma.UserWhereInput = { ...userWhere, deletedAt: undefined };
 
     const [
       totalUsers,
@@ -288,7 +292,7 @@ export class DashboardService {
       exams,
     ] = await prisma.$transaction([
       prisma.user.count({
-        where: userWhere,
+        where: totalUsersWhere,
       }),
       prisma.tenant.count({
         where: { ...tenantsWhere, school: { setupCompletedAt: { not: null } } },
