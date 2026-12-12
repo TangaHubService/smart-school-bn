@@ -1,5 +1,27 @@
 import { z } from 'zod';
 
+/**
+ * Marks accept up to two decimal places (e.g. 74.25). The tolerance keeps
+ * ordinary float artefacts (e.g. 28.999999999999996) from being rejected.
+ */
+const hasAtMostTwoDecimals = (value: number) =>
+  Math.abs(value * 100 - Math.round(value * 100)) < 1e-9;
+
+const marksDecimalMessage = { message: 'Marks can have at most 2 decimal places' };
+
+const markValueSchema = z
+  .number()
+  .min(0)
+  .max(500)
+  .refine(hasAtMostTwoDecimals, marksDecimalMessage);
+
+/** Exam total/weight: at least 1, at most 500, up to two decimal places. */
+const examTotalValueSchema = z
+  .number()
+  .min(1)
+  .max(500)
+  .refine(hasAtMostTwoDecimals, marksDecimalMessage);
+
 const gradingBandSchema = z
   .object({
     min: z.number().min(0).max(100),
@@ -33,8 +55,8 @@ export const createExamSchema = z
     examType: examTypeSchema.optional().default('EXAM'),
     name: z.string().trim().min(2).max(120),
     description: z.string().trim().max(500).optional(),
-    totalMarks: z.number().int().min(1).max(500).default(100),
-    weight: z.number().int().min(1).max(500).default(100),
+    totalMarks: examTotalValueSchema.default(100),
+    weight: examTotalValueSchema.default(100),
     examDate: z.string().datetime().optional(),
   })
   .strict();
@@ -48,8 +70,8 @@ export const updateExamSchema = z
     examType: examTypeSchema.optional(),
     name: z.string().trim().min(2).max(120).optional(),
     description: z.string().trim().max(500).nullable().optional(),
-    totalMarks: z.number().int().min(1).max(500).optional(),
-    weight: z.number().int().min(1).max(500).optional(),
+    totalMarks: examTotalValueSchema.optional(),
+    weight: examTotalValueSchema.optional(),
     examDate: z.string().datetime().nullable().optional(),
   })
   .strict()
@@ -76,7 +98,7 @@ export const bulkExamMarksSchema = z
         z
           .object({
             studentId: z.string().uuid(),
-            marksObtained: z.number().int().min(0).max(500).nullable(),
+            marksObtained: markValueSchema.nullable(),
             status: markStatusSchema.optional(),
           })
           .strict()
@@ -203,8 +225,8 @@ export const marksGridSaveSchema = z
           .object({
             studentId: z.string().uuid(),
             subjectId: z.string().uuid(),
-            testMarks: z.number().int().min(0).max(500).nullable().optional(),
-            examMarks: z.number().int().min(0).max(500).nullable().optional(),
+            testMarks: markValueSchema.nullable().optional(),
+            examMarks: markValueSchema.nullable().optional(),
           })
           .strict()
       )

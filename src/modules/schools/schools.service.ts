@@ -27,6 +27,9 @@ export class SchoolsService {
         update: {
           displayName: input.school?.displayName,
           registrationNumber: input.school?.registrationNumber,
+          headTeacherName: input.school
+            ? input.school.headTeacherName || null
+            : undefined,
           email: input.school?.email,
           phone: input.school?.phone,
           addressLine1: input.school?.addressLine1,
@@ -51,6 +54,7 @@ export class SchoolsService {
           tenantId,
           displayName: input.school?.displayName ?? 'School',
           registrationNumber: input.school?.registrationNumber,
+          headTeacherName: input.school?.headTeacherName || null,
           email: input.school?.email,
           phone: input.school?.phone,
           addressLine1: input.school?.addressLine1,

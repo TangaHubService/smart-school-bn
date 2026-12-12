@@ -12,6 +12,7 @@ export const schoolSetupSchema = z.object({
     .object({
       displayName: z.string().trim().min(2).max(120),
       registrationNumber: z.string().trim().max(80).optional(),
+      headTeacherName: z.string().trim().max(120).optional(),
       email: z.string().trim().email().optional(),
       phone: z.string().trim().max(40).optional(),
       addressLine1: z.string().trim().max(200).optional(),

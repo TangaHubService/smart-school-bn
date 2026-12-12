@@ -295,6 +295,8 @@ model School {
   tenantId           String    @unique
   displayName        String
   registrationNumber String?   @unique
+  /// Printed on report cards (e.g. "Head Teacher: ...").
+  headTeacherName    String?
   email              String?
   phone              String?
   addressLine1       String?
@@ -1422,8 +1424,10 @@ model Exam {
   assessmentType  ExamAssessmentType?
   name            String
   description     String?
-  totalMarks      Int                 @default(100)
-  weight          Int                 @default(100)
+  /// Up to two decimal places (e.g. 74.25); validated in exams.schemas.ts.
+  totalMarks      Float               @default(100)
+  /// Up to two decimal places (e.g. 74.25); validated in exams.schemas.ts.
+  weight          Float               @default(100)
   examDate        DateTime?
   isActive        Boolean             @default(true)
   createdByUserId String
@@ -1453,7 +1457,8 @@ model ExamMark {
   tenantId        String
   examId          String
   studentId       String
-  marksObtained   Int?
+  /// Up to two decimal places (e.g. 74.25); validated in exams.schemas.ts.
+  marksObtained   Float?
   status          MarkStatus @default(PRESENT)
   enteredByUserId String
   updatedByUserId String

@@ -52,6 +52,7 @@ export interface ReportCardPayload {
     phone?: string | null;
     district?: string | null;
     country?: string | null;
+    headTeacherName?: string | null;
     logoUrl?: string | null;
   };
   academicYear: { id?: string; name: string };
@@ -332,6 +333,14 @@ function drawTermReport(doc: Doc, payload: ReportCardPayload, qr: string | null)
   text(doc, payload.term.name, X(0), y, W, lh, { size: 9.5, align: 'right', pad: 0 });
   y += lh;
   text(doc, school.contact, X(0), y, W * 0.55, lh, { size: 9.5, pad: 0 });
+  const headTeacherName = payload.school?.headTeacherName?.trim();
+  if (headTeacherName) {
+    text(doc, `Head Teacher: ${headTeacherName}`, X(0), y, W, lh, {
+      size: 9.5,
+      align: 'right',
+      pad: 0,
+    });
+  }
   y += lh + 3;
 
   // Title
@@ -679,8 +688,13 @@ function drawAnnualReport(doc: Doc, payload: ReportCardPayload, qr: string | nul
     checkbox(doc, X(3) - 11, ry + 2.5, 7);
     text(doc, label, X(3), ry, span(3, 8), vh, { size: 8 });
   });
-  text(doc, 'Headmaster', X(9), verdictTop + 2 * vh, span(9, 14), vh, { size: 8.5 });
-  text(doc, '(Name, signature and stamp)', X(9), verdictTop + 3 * vh, span(9, 14), vh, { size: 8 });
+  text(doc, 'Headmaster', X(9), verdictTop + 1.5 * vh, span(9, 14), vh, { size: 8.5 });
+  text(doc, payload.school?.headTeacherName?.trim() ?? '', X(9), verdictTop + 2.5 * vh, span(9, 14), vh, {
+    font: 'Helvetica-Bold',
+    size: 9,
+    align: 'center',
+  });
+  text(doc, '(Signature and stamp)', X(9), verdictTop + 3.5 * vh, span(9, 14), vh, { size: 8 });
   y = verdictTop + verdicts.length * vh + 10;
 
   // Observations and conduct

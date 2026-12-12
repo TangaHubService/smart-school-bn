@@ -55,6 +55,9 @@ type GradingBand = {
   remark?: string;
 };
 
+/** Keep marks at two decimal places (matches the API validation). */
+const roundMark = (value: number) => Math.round(value * 100) / 100;
+
 /** CAT / EXAM parts of a subject total shown on the marks ledger (CAT + EXAM = TOT). */
 type LedgerMarkParts = {
   catShare: number | null;
@@ -1335,14 +1338,14 @@ export class ExamsService {
 
       if (entry.testMarks != null) {
         for (const ce of catExams) {
-          const scaled = Math.round((entry.testMarks * ce.totalMarks) / 100);
+          const scaled = roundMark((entry.testMarks * ce.totalMarks) / 100);
           const marksObtained = Math.min(Math.max(0, scaled), ce.totalMarks);
           toUpsert.push({ examId: ce.id, studentId: entry.studentId, marksObtained });
         }
       }
 
       if (entry.examMarks != null && examExam) {
-        const scaled = Math.round((entry.examMarks * examExam.totalMarks) / 100);
+        const scaled = roundMark((entry.examMarks * examExam.totalMarks) / 100);
         const marksObtained = Math.min(Math.max(0, scaled), examExam.totalMarks);
         toUpsert.push({ examId: examExam.id, studentId: entry.studentId, marksObtained });
       }
@@ -1747,6 +1750,7 @@ export class ExamsService {
         phone: string | null;
         district: string | null;
         country: string | null;
+        headTeacherName?: string | null;
         logoUrl?: string | null;
       };
       schoolName: string;
@@ -2992,6 +2996,7 @@ export class ExamsService {
           phone: true,
           district: true,
           country: true,
+          headTeacherName: true,
           adminCountryCode: true,
           logoUrl: true,
           tenant: {
@@ -3022,6 +3027,7 @@ export class ExamsService {
         phone: school?.phone ?? null,
         district: school?.district ?? null,
         country: schoolCountryName(school),
+        headTeacherName: school?.headTeacherName ?? null,
         logoUrl: school?.logoUrl ?? null,
       },
       schoolName: school?.displayName ?? 'Smart School Rwanda',
@@ -3133,6 +3139,7 @@ export class ExamsService {
       phone: string | null;
       district: string | null;
       country: string | null;
+      headTeacherName?: string | null;
       logoUrl?: string | null;
     };
     academicYear: { id: string; name: string };
@@ -3306,6 +3313,7 @@ export class ExamsService {
       phone: string | null;
       district: string | null;
       country: string | null;
+      headTeacherName?: string | null;
       logoUrl?: string | null;
     };
     academicYear: { id: string; name: string };
@@ -3678,9 +3686,15 @@ export class ExamsService {
     // The country heading follows the school's registration, also on cards locked earlier.
     const school = await prisma.school.findUnique({
       where: { tenantId: snapshot.tenantId },
-      select: { country: true, adminCountryCode: true },
+      select: { country: true, adminCountryCode: true, headTeacherName: true },
     });
-    if (school) payload.school = { ...payload.school, country: schoolCountryName(school) };
+    if (school) {
+      payload.school = {
+        ...payload.school,
+        country: schoolCountryName(school),
+        headTeacherName: school.headTeacherName ?? payload.school?.headTeacherName ?? null,
+      };
+    }
     return buildReportCardPdfBuffer(payload);
   }
 
